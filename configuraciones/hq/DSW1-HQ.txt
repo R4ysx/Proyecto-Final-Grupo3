@@ -1,0 +1,381 @@
+enable
+configure terminal
+!
+! ===== BASE Y SEGURIDAD =====
+hostname DSW1-HQ
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec localtime
+service password-encryption
+no ip domain-lookup
+ip domain-name areito.com.do
+clock timezone AST -4 0
+enable secret cisco123
+username admin privilege 15 secret cisco123
+banner motd #
+***** AREITO NETWORKS *****
+Acceso restringido a personal autorizado.
+Toda la actividad es registrada y monitoreada.
+#
+!
+! ===== VLAN Y STP =====
+vlan 10
+ name ADMINISTRACION
+vlan 20
+ name VENTAS
+vlan 30
+ name CALL_CENTER
+vlan 40
+ name VOZ
+vlan 50
+ name GERENCIA_RRHH
+vlan 60
+ name TI
+vlan 70
+ name GESTION
+vlan 80
+ name SERVIDORES
+vlan 999
+ name NATIVA
+vlan 666
+ name ESTACIONAMIENTO
+spanning-tree mode rapid-pvst
+!
+! ===== STP (raiz alineada con el HSRP activo) =====
+spanning-tree vlan 10,20,30,40 priority 4096
+spanning-tree vlan 50,60,70,80 priority 8192
+!
+! ===== TRONCALES, ETHERCHANNEL LACP Y ENLACES HACIA ACCESO =====
+interface Ethernet0/2
+ description LACP DSW2-HQ
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,70,80
+ switchport nonegotiate
+ channel-group 1 mode active
+ no shutdown
+!
+interface Ethernet0/3
+ description LACP DSW2-HQ
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,70,80
+ switchport nonegotiate
+ channel-group 1 mode active
+ no shutdown
+!
+interface Port-channel1
+ description LACP DSW2-HQ
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,70,80
+ switchport nonegotiate
+!
+interface Ethernet1/0
+ description ASW-A1
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet1/1
+ description ASW-A2
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 20,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet1/2
+ description ASW-A3
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 30,40,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet1/3
+ description ASW-A4
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 40,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet2/0
+ description ASW-A5
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 50,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet2/1
+ description ASW-A6
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 60,70
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet2/2
+ description SW-DC1
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 70,80
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+interface Ethernet2/3
+ description SW-DC2
+ switchport
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 70,80
+ switchport nonegotiate
+ spanning-tree guard root
+ no shutdown
+!
+! ===== ENRUTAMIENTO ENTRE VLAN (SVI + HSRP v2 con balanceo por VLAN) =====
+ip routing
+!
+interface Loopback0
+ description ROUTER-ID
+ ip address 1.1.1.4 255.255.255.255
+ no shutdown
+!
+interface Ethernet0/0
+ description HACIA R1-HQ
+ no switchport
+ ip address 172.14.36.14 255.255.255.252
+ ip ospf network point-to-point
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 cisco123
+ no shutdown
+!
+interface Ethernet0/1
+ description HACIA R2-HQ
+ no switchport
+ ip address 172.14.36.22 255.255.255.252
+ ip ospf network point-to-point
+ ip ospf authentication message-digest
+ ip ospf message-digest-key 1 md5 cisco123
+ no shutdown
+!
+interface Vlan10
+ description ADMINISTRACION
+ ip address 172.14.10.2 255.255.254.0
+ standby version 2
+ standby 10 ip 172.14.10.1
+ standby 10 priority 110
+ standby 10 preempt
+ ip helper-address 172.14.35.75
+ ip access-group USUARIOS-IN in
+ no shutdown
+!
+interface Vlan20
+ description VENTAS
+ ip address 172.14.12.2 255.255.252.0
+ standby version 2
+ standby 20 ip 172.14.12.1
+ standby 20 priority 110
+ standby 20 preempt
+ ip helper-address 172.14.35.75
+ ip access-group USUARIOS-IN in
+ no shutdown
+!
+interface Vlan30
+ description CALL_CENTER
+ ip address 172.14.16.2 255.255.248.0
+ standby version 2
+ standby 30 ip 172.14.16.1
+ standby 30 priority 110
+ standby 30 preempt
+ ip helper-address 172.14.35.75
+ ip access-group USUARIOS-IN in
+ no shutdown
+!
+interface Vlan40
+ description VOZ
+ ip address 172.14.24.2 255.255.248.0
+ standby version 2
+ standby 40 ip 172.14.24.1
+ standby 40 priority 110
+ standby 40 preempt
+ ip helper-address 172.14.35.75
+ ip access-group USUARIOS-IN in
+ no shutdown
+!
+interface Vlan50
+ description GERENCIA_RRHH
+ ip address 172.14.32.2 255.255.254.0
+ standby version 2
+ standby 50 ip 172.14.32.1
+ standby 50 priority 100
+ standby 50 preempt
+ ip helper-address 172.14.35.75
+ ip access-group USUARIOS-IN in
+ no shutdown
+!
+interface Vlan60
+ description TI
+ ip address 172.14.34.2 255.255.255.0
+ standby version 2
+ standby 60 ip 172.14.34.1
+ standby 60 priority 100
+ standby 60 preempt
+ ip helper-address 172.14.35.75
+ no shutdown
+!
+interface Vlan70
+ description GESTION
+ ip address 172.14.35.2 255.255.255.192
+ standby version 2
+ standby 70 ip 172.14.35.1
+ standby 70 priority 100
+ standby 70 preempt
+ no shutdown
+!
+interface Vlan80
+ description SERVIDORES
+ ip address 172.14.35.66 255.255.255.224
+ standby version 2
+ standby 80 ip 172.14.35.65
+ standby 80 priority 100
+ standby 80 preempt
+ ip access-group SERVIDORES-IN in
+ no shutdown
+!
+! ===== OSPFv2 =====
+router ospf 1
+ router-id 1.1.1.4
+ log-adjacency-changes
+ auto-cost reference-bandwidth 1000
+ passive-interface default
+ no passive-interface Ethernet0/0
+ no passive-interface Ethernet0/1
+ network 172.14.36.0 0.0.0.31 area 0
+ network 1.1.1.4 0.0.0.0 area 0
+ network 172.14.10.0 0.0.1.255 area 0
+ network 172.14.12.0 0.0.3.255 area 0
+ network 172.14.16.0 0.0.7.255 area 0
+ network 172.14.24.0 0.0.7.255 area 0
+ network 172.14.32.0 0.0.1.255 area 0
+ network 172.14.34.0 0.0.0.255 area 0
+ network 172.14.35.0 0.0.0.63 area 0
+ network 172.14.35.64 0.0.0.31 area 0
+!
+! ===== ACL ENTRE VLAN Y PROTECCION DE SERVIDORES =====
+ip access-list extended USUARIOS-IN
+ remark Permitir DHCP de clientes
+ permit udp any eq bootpc any eq bootps
+ remark Servicios permitidos hacia los servidores de HQ
+ permit udp any host 172.14.35.74 eq domain
+ permit tcp any host 172.14.35.74 eq domain
+ permit tcp any host 172.14.35.76 eq www
+ permit tcp any host 172.14.35.76 eq 443
+ permit tcp any host 172.14.35.77 eq smtp
+ permit tcp any host 172.14.35.77 eq pop3
+ permit tcp any host 172.14.35.77 eq 143
+ permit tcp any host 172.14.35.77 eq 587
+ permit icmp any 172.14.35.64 0.0.0.31
+ permit udp any 172.14.35.64 0.0.0.31 range 33434 33534
+ remark Proteccion de servidores y de las redes de TI y gestion
+ deny ip any 172.14.35.64 0.0.0.31 log
+ deny ip any 172.14.34.0 0.0.0.255
+ deny ip any 172.14.35.0 0.0.0.63
+ deny ip any 172.14.78.0 0.0.0.255
+ deny ip any 172.14.79.0 0.0.0.31
+ deny ip any 172.14.81.128 0.0.0.31
+ deny ip any 172.14.81.160 0.0.0.15
+ remark Resto del trafico (otras sedes e Internet)
+ permit ip any any
+!
+ip access-list extended SERVIDORES-IN
+ remark Los servidores solo responden; no inician conexiones nuevas
+ permit tcp 172.14.35.64 0.0.0.31 any established
+ permit udp 172.14.35.64 0.0.0.31 any
+ permit icmp 172.14.35.64 0.0.0.31 any
+ deny ip any any log
+!
+! ===== ACCESO REMOTO (SSHv2 + AAA RADIUS con respaldo local) =====
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+aaa new-model
+radius server RADIUS-NFS
+ address ipv4 172.14.35.78 auth-port 1812 acct-port 1813
+ key cisco123
+ip radius source-interface Loopback0
+aaa authentication login VTY-AUTH group radius local
+aaa authentication login CON-AUTH local
+ip access-list standard VTY-ACCESS
+ permit 172.14.34.0 0.0.0.255
+ permit 172.14.35.0 0.0.0.63
+ permit 172.14.78.0 0.0.0.255
+ permit 172.14.79.0 0.0.0.31
+ permit 172.14.81.128 0.0.0.31
+ permit 172.14.81.160 0.0.0.15
+ deny any log
+line con 0
+ exec-timeout 5 0
+ logging synchronous
+ login authentication CON-AUTH
+line vty 0 4
+ exec-timeout 5 0
+ logging synchronous
+ login authentication VTY-AUTH
+ transport input ssh
+ access-class VTY-ACCESS in
+!
+! ===== ADMINISTRACION (NTP, SYSLOG, SNMP, TFTP, CDP/LLDP) =====
+ntp server 172.14.35.79
+logging host 172.14.35.79
+logging trap informational
+logging source-interface Loopback0
+logging buffered 16384
+ip access-list standard SNMP-ACCESS
+ permit host 172.14.35.79
+ permit 172.14.34.0 0.0.0.255
+snmp-server community cisco123 RO SNMP-ACCESS
+snmp-server location HQ Santo Domingo - distribucion
+snmp-server contact admin@areito.com.do
+snmp-server host 172.14.35.79 version 2c cisco123
+snmp-server enable traps snmp linkdown linkup
+archive
+ path tftp://172.14.35.79/$h
+ write-memory
+cdp run
+lldp run
+!
+end
+write memory

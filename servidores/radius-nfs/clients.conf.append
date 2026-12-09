@@ -1,0 +1,5 @@
+client areito-red {
+  ipaddr = 172.14.0.0/16
+  secret = cisco123
+  shortname = areito-red
+}

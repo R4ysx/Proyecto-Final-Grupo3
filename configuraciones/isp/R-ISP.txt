@@ -1,0 +1,57 @@
+enable
+configure terminal
+!
+! ===== BASE Y SEGURIDAD =====
+hostname R-ISP
+service timestamps debug datetime msec localtime
+service timestamps log datetime msec localtime
+service password-encryption
+no ip domain-lookup
+ip domain-name areito.com.do
+clock timezone AST -4 0
+enable secret cisco123
+username admin privilege 15 secret cisco123
+banner motd #
+***** AREITO NETWORKS *****
+Acceso restringido a personal autorizado.
+Toda la actividad es registrada y monitoreada.
+#
+!
+! ===== INTERFACES (Internet simulado) =====
+interface Loopback0
+ description DNS PUBLICO SIMULADO
+ ip address 8.8.8.8 255.255.255.255
+ no shutdown
+!
+interface Ethernet0/0
+ description HACIA R-PER
+ ip address 138.0.0.1 255.255.255.248
+ no shutdown
+!
+interface Ethernet0/1
+ description HACIA R-STI
+ ip address 138.0.0.9 255.255.255.252
+ no shutdown
+!
+interface Ethernet0/2
+ description HACIA R-ROM
+ ip address 138.0.0.13 255.255.255.252
+ no shutdown
+!
+! ===== ACCESO REMOTO =====
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+line con 0
+ exec-timeout 5 0
+ logging synchronous
+ login local
+line vty 0 4
+ exec-timeout 5 0
+ logging synchronous
+ login local
+ transport input ssh
+!
+end
+write memory

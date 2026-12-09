@@ -1,0 +1,2 @@
+zone "areito.com.do" { type master; file "/etc/bind/db.areito.com.do"; };
+zone "35.14.172.in-addr.arpa" { type master; file "/etc/bind/db.172.14.35"; };

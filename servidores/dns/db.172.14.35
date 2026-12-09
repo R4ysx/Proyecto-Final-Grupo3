@@ -1,0 +1,12 @@
+$TTL 86400
+@ IN SOA ns1.areito.com.do. admin.areito.com.do. ( 2026120901 3600 900 604800 86400 )
+@ IN NS ns1.areito.com.do.
+65 IN PTR gw.areito.com.do.
+66 IN PTR dsw1-hq.areito.com.do.
+67 IN PTR dsw2-hq.areito.com.do.
+74 IN PTR dns.areito.com.do.
+75 IN PTR dhcp.areito.com.do.
+76 IN PTR web.areito.com.do.
+77 IN PTR mail.areito.com.do.
+78 IN PTR radius.areito.com.do.
+79 IN PTR mon.areito.com.do.

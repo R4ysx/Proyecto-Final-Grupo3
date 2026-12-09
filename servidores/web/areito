@@ -1,0 +1,2 @@
+server { listen 80 default_server; server_name www.areito.com.do areito.com.do; root /var/www/areito; index index.html; }
+server { listen 443 ssl default_server; server_name www.areito.com.do areito.com.do; ssl_certificate /etc/ssl/certs/areito.crt; ssl_certificate_key /etc/ssl/private/areito.key; root /var/www/areito; index index.html; }
